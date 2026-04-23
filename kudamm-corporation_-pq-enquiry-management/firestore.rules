@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 0.1 Global Helpers
+    function isSignedIn() { return request.auth != null; }
+    function verified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isAdmin() { 
+      return verified() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN' ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN'
+      );
+    }
+    function isOwner(userId) { return verified() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // 1. Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'role', 'isActive']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.role in ['SUPER_ADMIN', 'ADMIN', 'ENGINEER'] &&
+             data.isActive is bool;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll(['enquiryId', 'companyName', 'mobileNumber', 'status', 'assignedEngineerId', 'createdBy']) &&
+             data.enquiryId is string && data.enquiryId.size() <= 50 &&
+             data.companyName is string && data.companyName.size() <= 200 &&
+             data.mobileNumber is string && data.mobileNumber.size() <= 15 &&
+             data.status is string && 
+             data.assignedEngineerId is string &&
+             data.createdBy == request.auth.uid;
+    }
+
+    // 2. Resource Rules
+    match /users/{userId} {
+      allow get: if verified();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidUser(incoming());
+      allow update: if (isAdmin() && isValidUser(incoming())) || 
+                     (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mobile']));
+      allow delete: if isAdmin();
+    }
+
+    match /enquiries/{enquiryId} {
+      function canReadEnquiry() {
+        return isAdmin() || (verified() && existing().assignedEngineerId == request.auth.uid);
+      }
+      
+      allow get: if canReadEnquiry();
+      allow list: if isAdmin() || (verified() && resource.data.assignedEngineerId == request.auth.uid);
+      
+      allow create: if verified() && isValidEnquiry(incoming()) && (isAdmin() || incoming().assignedEngineerId == request.auth.uid);
+      
+      allow update: if verified() && isValidEnquiry(incoming()) && (
+        isAdmin() || 
+        (existing().assignedEngineerId == request.auth.uid && incoming().assignedEngineerId == existing().assignedEngineerId)
+      ) && (
+        // Action: Change Status
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy']) ||
+        // Action: Add Remarks
+        incoming().diff(existing()).affectedKeys().hasOnly(['remarks_summary', 'updatedAt', 'updatedBy']) ||
+        // Action: Full Edit (Admin only)
+        isAdmin()
+      );
+      
+      allow delete: if isAdmin();
+
+      // Sub-collections
+      match /remarks/{remarkId} {
+        allow read: if canReadEnquiry();
+        allow create: if canReadEnquiry() && incoming().userId == request.auth.uid;
+      }
+      
+      match /activity/{logId} {
+        allow read: if canReadEnquiry();
+        allow create: if canReadEnquiry() && incoming().userId == request.auth.uid;
+      }
+    }
+  }
+}

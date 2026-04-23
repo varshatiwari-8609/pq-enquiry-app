@@ -1,0 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-bg-main: #f8fafc;
+  --color-side-bg: #0f172a;
+  --color-accent: #2563eb;
+  --color-text-primary: #1e293b;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+  
+  --radius-sleek: 12px;
+  --radius-btn: 6px;
+}
+
+@layer base {
+  body {
+    @apply bg-bg-main text-text-primary font-sans antialiased;
+  }
+}
+
+@layer components {
+  .sleek-card {
+    @apply bg-white border border-border rounded-sleek shadow-sm transition-shadow hover:shadow-md;
+  }
+  
+  .sleek-btn-primary {
+    @apply bg-accent text-white px-4 py-2 rounded-btn text-sm font-medium hover:bg-accent/90 transition-all flex items-center justify-center gap-2;
+  }
+  
+  .sleek-btn-secondary {
+    @apply bg-white text-text-primary border border-border px-4 py-2 rounded-btn text-sm font-medium hover:bg-gray-50 transition-all flex items-center justify-center gap-2;
+  }
+  
+  .sleek-input {
+    @apply w-full px-3 py-2 bg-white border border-border rounded-btn text-sm focus:border-accent focus:outline-none transition-colors;
+  }
+}

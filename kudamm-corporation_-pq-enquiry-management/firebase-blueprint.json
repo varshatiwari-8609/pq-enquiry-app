@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System users including Admins and Engineers",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "ENGINEER"] },
+        "isActive": { "type": "boolean" },
+        "mobile": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role", "isActive"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Power Quality enquiry record",
+      "type": "object",
+      "properties": {
+        "enquiryId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "sourceType": { "type": "string" },
+        "sourceDetail": { "type": "string" },
+        "assignedEngineerId": { "type": "string" },
+        "assignedEngineerName": { "type": "string" },
+        "companyName": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "requirements": { "type": "array", "items": { "type": "string" } },
+        "estimatedValue": { "type": "number" },
+        "status": { "type": "string" },
+        "nextFollowupDate": { "type": "string" },
+        "followupPriority": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["enquiryId", "companyName", "mobileNumber", "status", "assignedEngineerId"]
+    },
+    "Remark": {
+      "title": "Remark",
+      "description": "Follow-up remark for an enquiry",
+      "type": "object",
+      "properties": {
+        "content": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["content", "userId", "timestamp"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "System activity log for an enquiry",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "note": { "type": "string" }
+      },
+      "required": ["action", "userId", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": "Enquiry",
+      "description": "Main enquiries collection"
+    },
+    "/enquiries/{enquiryId}/remarks/{remarkId}": {
+      "schema": "Remark",
+      "description": "Remarks for a specific enquiry"
+    },
+    "/enquiries/{enquiryId}/activity/{logId}": {
+      "schema": "ActivityLog",
+      "description": "Activity history for an enquiry"
+    }
+  }
+}
